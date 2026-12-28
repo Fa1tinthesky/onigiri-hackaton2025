@@ -51,7 +51,7 @@ function App() {
 
   return (
     <div className="map-container">
-      {loading ? <LoadingOverlay/>: ""}
+      {fullLoading || loading ? <LoadingOverlay/>: ""}
 
       <CesiumMap handleLoading={handleLoading} coords={coords} layers={layers} handler={handleMapClick} />
       <div className="floating-panels">

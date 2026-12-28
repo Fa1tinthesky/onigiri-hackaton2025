@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 export function useTempo(lat, lon) {
 
   const [data, setData] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // nothing loads until a place is chosen
   const [error, setError] = useState(null);
 
   useEffect(() => {

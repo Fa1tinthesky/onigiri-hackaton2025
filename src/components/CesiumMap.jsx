@@ -75,7 +75,7 @@ const loadBoundaries = async (viewer) => {
 
 async function aggregateTiles(viewer, get_url_callback) {
   const url = await get_url_callback();
-  console.info(url);
+  if (!url) return null; // the layer's server is down, the globe still works without it
 
   return viewer.imageryLayers.addImageryProvider(
     new Cesium.UrlTemplateImageryProvider({
