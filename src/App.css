@@ -160,3 +160,16 @@
     margin-top: 15px !important;
 }
 
+
+.data-credits {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40%;
+  margin: 0;
+  font-size: 11px;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 0 3px #000;
+}

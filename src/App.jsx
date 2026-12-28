@@ -63,6 +63,10 @@ function App() {
           <PollutionPanel data={data} />
         </div>
 
+        <p className="data-credits">
+          NO₂: NASA TEMPO and Copernicus Sentinel-5P, via NASA GIBS. Air and weather:{" "}
+          <a href="https://open-meteo.com/">Open-Meteo</a> (CAMS)
+        </p>
         <div className="bottom-panel">
           <WeatherPanel data={data} />
         </div>
