@@ -173,3 +173,11 @@
   color: #fff;
   text-shadow: 0 0 3px #000;
 }
+
+/* narrower than this, the line would cover the map buttons */
+@media (max-width: 900px) {
+  .data-credits {
+    top: 156px;
+    width: 90%;
+  }
+}
