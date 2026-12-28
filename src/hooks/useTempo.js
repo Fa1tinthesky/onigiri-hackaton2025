@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
 
+async function hourly(url, lat, lon, fields) {
+  const query = new URLSearchParams({ latitude: lat, longitude: lon, hourly: fields, forecast_hours: 120 });
+  const res = await fetch(`${url}?${query}`);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.reason || `HTTP ${res.status}`);
+  return json.hourly;
+}
+
 export function useTempo(lat, lon) {
 
   const [data, setData] = useState([]);
@@ -14,35 +22,27 @@ export function useTempo(lat, lon) {
       setError(null);
 
       try {
-        const res = await fetch(
-          "https://asia-south2-saasbusiness-49fbe.cloudfunctions.net/get_point_data",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ lat: Number(lat), lon: Number(lon) }),
-          }
-        );
+        // Both services answer hour by hour from now on, in UTC.
+        const [air, weather] = await Promise.all([
+          hourly("https://air-quality-api.open-meteo.com/v1/air-quality", lat, lon,
+            "pm2_5,nitrogen_dioxide,us_aqi_pm2_5,us_aqi_nitrogen_dioxide"),
+          hourly("https://api.open-meteo.com/v1/forecast", lat, lon,
+            "weather_code,temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,cloud_cover"),
+        ]);
 
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`);
+        const normalized = air.time.map((hour, i) => {
+          const time = `${hour}Z`;
+          const pm25 = air.pm2_5[i];
+          const no2 = air.nitrogen_dioxide[i];
+          const aqi_pm25 = air.us_aqi_pm2_5[i];
+          const aqi_no2 = air.us_aqi_nitrogen_dioxide[i];
 
-        const { times, pollution, weather } = json;
-
-        if (!times) throw new Error("No times in response");
-
-        const normalized = times.map((time, i) => {
-          const pm25 = pollution?.pm2_5?.[i] ?? null;
-          const no2 = pollution?.no2?.[i] ?? null;
-          const aqi_pm25 = pollution?.us_aqi_pm2_5?.[i] ?? null;
-          const aqi_no2 = pollution?.us_aqi_no2?.[i] ?? null;
-
-          const wc = weather?.weathercode?.[i];
-          const temp = weather?.temperature_2m?.[i];
-          const rh = weather?.relative_humidity_2m?.[i];
-          const wind = weather?.windspeed_10m?.[i];
-          const prec = weather?.precipitation?.[i];
-          const cloud = weather?.cloudcover?.[i];
-
+          const wc = weather.weather_code[i];
+          const temp = weather.temperature_2m[i];
+          const rh = weather.relative_humidity_2m[i];
+          const wind = weather.wind_speed_10m[i];
+          const prec = weather.precipitation[i];
+          const cloud = weather.cloud_cover[i];
           const { text, icon } = getWeatherTextIcon(wc, cloud, prec);
 
           return {
@@ -61,7 +61,8 @@ export function useTempo(lat, lon) {
           };
         });
 
-        setData(normalized);
+        // the air forecast can be shorter than the weather forecast
+        setData(normalized.filter((h) => h.pollution.aqi_pm25 != null));
       } catch (err) {
         console.error("❌ fetch error:", err);
         setError(err);

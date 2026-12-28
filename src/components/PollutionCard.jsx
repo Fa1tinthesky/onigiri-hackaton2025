@@ -21,10 +21,6 @@ const formatTime = (timeValue) => {
 export default function PollutionCard({ pollution, time }) {
   if (!pollution) return null;
   
-  // Check if time is in the future
-  const date = new Date(time.replace('Z', ''));
-  date.setHours(date.getHours() + 5); // Convert to Tajikistan time
-  if (date < new Date()) return null; // Don't render if time has passed
   
   // ---- AQI conversion (US EPA standard) ----
   function calcAQI_PM25(pm25) {

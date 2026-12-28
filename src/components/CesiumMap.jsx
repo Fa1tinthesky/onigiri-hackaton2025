@@ -3,8 +3,7 @@ import * as Cesium from "cesium";
 import { assert } from "../utils/assert.js";
 
 import CesiumNavigation from "cesium-navigation-es6";
-import get_tiles_url_tj from "../lib/get_tiles_tj.js";
-import get_tiles_url_na from "../lib/get_tiles_na.js";
+import { northAmerica, tajikistan } from "../lib/no2_layers.js";
 
 import PollutionPanel from "./PollutionPanel.jsx";
 
@@ -73,49 +72,13 @@ const loadBoundaries = async (viewer) => {
   // viewer.zoomTo(dataSource);
 };
 
-async function aggregateTiles(viewer, get_url_callback) {
-  const url = await get_url_callback();
-  if (!url) return null; // the layer's server is down, the globe still works without it
-
-  return viewer.imageryLayers.addImageryProvider(
-    new Cesium.UrlTemplateImageryProvider({
-      url: url,
-      tilingScheme: new Cesium.WebMercatorTilingScheme(),
-      maximumLevel: 12,
-    })
-  );
-}
-
-async function loadTiles(viewer) {
-  assert(
-    viewer?.dataSources && viewer?.scene,
-    "Must be a viewer object with dataSources"
-  );
-
-  let tj_provider = await aggregateTiles(viewer, get_tiles_url_tj);
-  let na_provider = await aggregateTiles(viewer, get_tiles_url_na);
-
-  return {
-    Tajikistan: tj_provider,
-    "North America": na_provider,
+function loadTiles(viewer) {
+  const add = (provider) => {
+    const layer = viewer.imageryLayers.addImageryProvider(provider);
+    layer.alpha = 0.7; // keep the map visible underneath
+    return layer;
   };
-
-  /* console.info(url_tj);
-    viewer.imageryLayers.addImageryProvider(
-        new Cesium.UrlTemplateImageryProvider({
-            url: url_tj,
-            tilingScheme: new Cesium.WebMercatorTilingScheme(),
-            maximumLevel: 12
-        })
-    );
-
-    viewer.imageryLayers.addImageryProvider(
-        new Cesium.UrlTemplateImageryProvider({
-            url: url_na,
-            tilingScheme: new Cesium.WebMercatorTilingScheme(),
-            maximumLevel: 12
-        })
-    ); */
+  return { Tajikistan: add(tajikistan()), "North America": add(northAmerica()) };
 }
 
 /**
@@ -162,7 +125,7 @@ function momyHandler(viewer, action_handlers, callback_handlers) {
  * @function addClickHandler
  * @param {Cesium.Viewer} viewer - The Cesium viewer instance
  * @param {Cesium.ScreenSpaceEventHandler} handler - Cesium click handler
- * @param {(lon: number, lat: number) => void} onClick - Callback invoked when user clicks on map
+ * @param {(lat: number, lon: number) => void} onClick - Callback invoked when user clicks on map
  * @throws {AssertionError} When viewer is not valid
  * @returns {void}
  */
@@ -188,7 +151,7 @@ function addClickHandler(viewer, handler, onClick) {
       const height = cartographic.height;
 
       console.log(longitude, latitude);
-      if (onClick) onClick(longitude, latitude);
+      if (onClick) onClick(latitude, longitude);
 
       // Manage the pin on map
       if (pin) viewer.entities.remove(pin);
@@ -333,7 +296,7 @@ const CesiumViewer = ({ handleLoading, coords, handler, layers }) => {
 
           // await loadBoundaries(viewer.current);
           // const na_bounds = { west: -130, south: 20, east: -60, north: 50 };
-          providers.current = await loadTiles(viewer.current);
+          providers.current = loadTiles(viewer.current);
           new CesiumNavigation(viewer.current, {
             enableCompass: true,
             enableZoomControls: true,
